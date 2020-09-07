@@ -33,7 +33,49 @@ include_directories(${COMMON_INCLUDES})
 
 set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/rlcsa.h
-        ${PROJECT_SOURCE_DIR}/rlcsa.cpp)
+        ${PROJECT_SOURCE_DIR}/rlcsa.cpp
+        # bits/*
+        ${PROJECT_SOURCE_DIR}/bits/array.h
+        ${PROJECT_SOURCE_DIR}/bits/array.cpp
+        ${PROJECT_SOURCE_DIR}/bits/bitbuffer.h
+        ${PROJECT_SOURCE_DIR}/bits/bitbuffer.cpp
+        ${PROJECT_SOURCE_DIR}/bits/bitvector.h
+        ${PROJECT_SOURCE_DIR}/bits/bitvector.cpp
+        ${PROJECT_SOURCE_DIR}/bits/deltavector.h
+        ${PROJECT_SOURCE_DIR}/bits/deltavector.cpp
+        ${PROJECT_SOURCE_DIR}/bits/multiarray.h
+        ${PROJECT_SOURCE_DIR}/bits/multiarray.cpp
+        ${PROJECT_SOURCE_DIR}/bits/nibblevector.h
+        ${PROJECT_SOURCE_DIR}/bits/nibblevector.cpp
+        ${PROJECT_SOURCE_DIR}/bits/rlevector.h
+        ${PROJECT_SOURCE_DIR}/bits/rlevector.cpp
+        ${PROJECT_SOURCE_DIR}/bits/succinctvector.h
+        ${PROJECT_SOURCE_DIR}/bits/succinctvector.cpp
+        ${PROJECT_SOURCE_DIR}/bits/vectors.h
+        # misc/*
+        ${PROJECT_SOURCE_DIR}/misc/definitions.h
+        ${PROJECT_SOURCE_DIR}/misc/parameters.h
+        ${PROJECT_SOURCE_DIR}/misc/parameters.cpp
+        ${PROJECT_SOURCE_DIR}/misc/utils.h
+        ${PROJECT_SOURCE_DIR}/misc/utils.cpp
+        # ./*
+        ${PROJECT_SOURCE_DIR}/adaptive_samples.h
+        ${PROJECT_SOURCE_DIR}/adaptive_samples.cpp
+        ${PROJECT_SOURCE_DIR}/alphabet.h
+        ${PROJECT_SOURCE_DIR}/alphabet.cpp
+        ${PROJECT_SOURCE_DIR}/docarray.h
+        ${PROJECT_SOURCE_DIR}/docarray.cpp
+        ${PROJECT_SOURCE_DIR}/lcpsamples.h
+        ${PROJECT_SOURCE_DIR}/lcpsamples.cpp
+        ${PROJECT_SOURCE_DIR}/rlcsa_builder.h
+        ${PROJECT_SOURCE_DIR}/rlcsa_builder.cpp
+        ${PROJECT_SOURCE_DIR}/sampler.h
+        ${PROJECT_SOURCE_DIR}/sampler.cpp
+        ${PROJECT_SOURCE_DIR}/sasamples.h
+        ${PROJECT_SOURCE_DIR}/sasamples.cpp
+        ${PROJECT_SOURCE_DIR}/suffixarray.h
+        ${PROJECT_SOURCE_DIR}/suffixarray.cpp
+)
 
 add_library(rlcsa ${SOURCE_FILES})
 
