@@ -77,6 +77,10 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/suffixarray.cpp
 )
 
+find_package(OpenMP REQUIRED)
+set(LIBS ${OpenMP_CXX_LIBRARIES})
+
 add_library(rlcsa ${SOURCE_FILES})
+target_link_libraries(rlcsa ${LIBS})
 
 
