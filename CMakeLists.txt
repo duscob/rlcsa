@@ -101,4 +101,7 @@ if (rlcsa_build_benchmarks)
 
     add_executable(bm_build_items benchmark/bm_build_items.cpp)
     target_link_libraries(bm_build_items "${GFLAGS_LIB};benchmark;${LIBS};")
+
+    add_executable(bm_locate benchmark/bm_locate.cpp)
+    target_link_libraries(bm_locate "${GFLAGS_LIB};benchmark;${LIBS};")
 endif ()
