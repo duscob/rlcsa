@@ -17,6 +17,9 @@ set(CMAKE_MODULE_PATH
         ${CMAKE_MODULE_PATH}
         ${PROJECT_SOURCE_DIR}/cmake)
 
+# Guard against in-source builds and bad build-type strings
+include(ConfigSafeGuards)
+
 
 #Global Setup
 set(CMAKE_CXX_STANDARD 17)
@@ -30,6 +33,9 @@ set(COMMON_INCLUDES
 
 include_directories(${COMMON_INCLUDES})
 
+set(CMAKE_CXX_FLAGS_DEBUG "-O0 -ggdb -g")
+set(CMAKE_CXX_FLAGS_RELEASE "-Ofast -fstrict-aliasing -DNDEBUG -march=native")
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g -ggdb -Ofast -fstrict-aliasing -march=native")
 
 set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/rlcsa.h
