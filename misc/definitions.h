@@ -26,6 +26,7 @@
 #ifndef _RLCSA_DEFINITIONS_H
 #define _RLCSA_DEFINITIONS_H
 
+#include <cstdint>
 #include <algorithm>
 #include <climits>
 

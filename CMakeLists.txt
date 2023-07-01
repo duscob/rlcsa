@@ -5,7 +5,7 @@ option(rlcsa_build_tools "Build all of rlcsa's tools." ON)
 option(rlcsa_build_benchmarks "Build all of rlcsa's benchmarks." ON)
 
 
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.2)
 
 
 #Project Information
@@ -19,7 +19,7 @@ set(CMAKE_MODULE_PATH
 
 
 #Global Setup
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 
 # Set common include folder for module
@@ -90,11 +90,10 @@ if (rlcsa_build_benchmarks)
     find_library(GFLAGS_LIB gflags REQUIRED)
     find_package(Threads)
 
-    find_library(SDSL_LIB sdsl REQUIRED)
-    find_library(DIVSUFSORT_LIB divsufsort REQUIRED)
-    find_library(DIVSUFSORT64_LIB divsufsort64 REQUIRED)
-    set(SDSL_LIBS ${SDSL_LIB} ${DIVSUFSORT_LIB} ${DIVSUFSORT64_LIB})
-    set(LIBS ${LIBS} ${SDSL_LIBS})
+    find_package(sdsl)
+    if (NOT sdsl_FOUND)
+        include(ConfigSDSL)
+    endif ()
 
     set(RLCSA_LIB rlcsa)
     set(LIBS ${LIBS} ${RLCSA_LIB})
