@@ -5,7 +5,7 @@ option(rlcsa_build_tools "Build all of rlcsa's tools." ON)
 option(rlcsa_build_benchmarks "Build all of rlcsa's benchmarks." ON)
 
 
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.2)
 
 
 #Project Information
@@ -19,7 +19,7 @@ set(CMAKE_MODULE_PATH
 
 
 #Global Setup
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 
 
 # Set common include folder for module
