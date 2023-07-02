@@ -3,6 +3,9 @@
 //
 
 #include <iostream>
+#include <filesystem>
+#include <memory>
+
 #include <gflags/gflags.h>
 
 #include <benchmark/benchmark.h>
@@ -13,7 +16,6 @@
 #include "rlcsa.h"
 
 DEFINE_string(data, "", "Data file. (MANDATORY)");
-DEFINE_bool(rebuild, false, "Rebuild all the items.");
 DEFINE_bool(sais, true, "SE_SAIS or LIBDIVSUFSORT algorithm for Suffix Array construction.");
 
 const std::string KEY_RLCSA = "rlcsa";
@@ -28,47 +30,38 @@ void SetupCommonCounters(benchmark::State &t_state) {
 }
 
 auto BM_BuildRLCSA = [](benchmark::State &t_state, sdsl::cache_config *t_config, const std::string &t_data_path) {
+  auto n = std::filesystem::file_size(t_data_path) + 1;
   std::size_t r = 0;
   {
     sdsl::int_vector_buffer<> buf(sdsl::cache_file_name(KEY_BWT_RUN_FIRST, *t_config));
-    r = buf.size();
+    r = buf.good() ? buf.size() : 0;
   }
-
-  CSA::uchar *data = nullptr;
-  CSA::usint size = 0;
-  {
-    std::ifstream input(t_data_path.c_str(), std::ios_base::binary);
-    size = CSA::fileSize(input) + 1;
-    data = new CSA::uchar[size];
-    input.read((char *) data, size - 1);
-    input.close();
-
-    std::replace(data, data + size - 1, 0, 2);
-    data[size - 1] = 0;
-  }
-
   std::size_t factor = t_state.range(0);
-  std::size_t s = 0 < factor ? double(size) / r * factor / 8.0 : 32; // Sampling size
-
-  CSA::RLCSA *rlcsa = nullptr;
-  for (auto _: t_state) {
-    if (rlcsa != nullptr)
-      delete rlcsa;
-
-    rlcsa = new CSA::RLCSA(data, size, 32, s, 1, false);
-  }
-
-  delete[] data;
+  std::size_t s = 0 < factor && 0 < r ? double(n) / r * factor / 8.0 : 32; // Sampling n
 
   auto output_filename = sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config);
 
-  if (rlcsa != nullptr) {
-    rlcsa->writeTo(output_filename);
+  for (auto _ : t_state) {
+    if (!std::filesystem::exists(output_filename + ".rlcsa.sa_samples")) {
 
-    delete rlcsa;
+      auto data = std::make_unique<CSA::uchar[]>(n);
+      {
+        std::ifstream input(t_data_path.c_str(), std::ios_base::binary);
+        input.read((char *) data.get(), n - 1);
+        input.close();
+
+        std::replace(data.get(), data.get() + n - 1, 0, 2);
+        data[n - 1] = 0;
+      }
+
+      auto rlcsa = std::make_unique<CSA::RLCSA>(data.get(), n, 32, s, 1, false);
+      rlcsa->writeTo(output_filename);
+    }
   }
 
   SetupCommonCounters(t_state);
+  t_state.counters["n"] = n;
+  t_state.counters["r"] = r;
   t_state.counters["s"] = s;
 };
 
@@ -83,15 +76,13 @@ int main(int argc, char **argv) {
   }
 
   sdsl::construct_config().byte_algo_sa = FLAGS_sais
-                                         ? sdsl::SE_SAIS
-                                         : sdsl::LIBDIVSUFSORT; // or LIBDIVSUFSORT for less space-efficient but faster construction
+                                          ? sdsl::SE_SAIS
+                                          : sdsl::LIBDIVSUFSORT; // or LIBDIVSUFSORT for less space-efficient but faster construction
 
   std::string data_path = FLAGS_data;
   sdsl::cache_config config(false, ".", sdsl::util::basename(FLAGS_data));
 
-  if (!sdsl::cache_file_exists("16_" + KEY_RLCSA, config) || FLAGS_rebuild) {
-    benchmark::RegisterBenchmark("BuildRLCSA", BM_BuildRLCSA, &config, data_path)->DenseRange(8, 16, 2);
-  }
+  benchmark::RegisterBenchmark("Build-RLCSA", BM_BuildRLCSA, &config, data_path)->DenseRange(8, 16, 2);
 
   benchmark::Initialize(&argc, argv);
   benchmark::RunSpecifiedBenchmarks();
