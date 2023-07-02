@@ -33,7 +33,7 @@ void SetupDefaultCounters(benchmark::State &t_state) {
 
 // Benchmark Warm-up
 static void BM_WarmUp(benchmark::State &_state) {
-  for (auto _: _state) {
+  for (auto _ : _state) {
     std::vector<int> empty_vector(1000000, 0);
   }
 
@@ -52,9 +52,9 @@ auto BM_QueryLocate = [](benchmark::State &t_state,
   CSA::RLCSA idx(sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config));
   std::size_t n_occs = 0;
 
-  for (auto _: t_state) {
+  for (auto _ : t_state) {
     n_occs = 0;
-    for (const auto &pattern: t_patterns) {
+    for (const auto &pattern : t_patterns) {
       auto range = idx.count(pattern);
       auto occs = idx.locate(range);
       n_occs += CSA::length(range);
@@ -89,10 +89,10 @@ auto BM_PrintQueryLocate = [](benchmark::State &t_state,
   CSA::RLCSA idx(sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config));
   std::size_t n_occs = 0;
 
-  for (auto _: t_state) {
+  for (auto _ : t_state) {
     std::ofstream out(output_filename);
     n_occs = 0;
-    for (const auto &pattern: t_patterns) {
+    for (const auto &pattern : t_patterns) {
       out << pattern << std::endl;
       auto range = idx.count(pattern);
       auto range_size = CSA::length(range);
@@ -164,8 +164,10 @@ int main(int argc, char *argv[]) {
   }
 
   benchmark::RegisterBenchmark("RLCSA", BM_QueryLocate, &config, r, patterns, n)->DenseRange(8, 16, 2);
-  benchmark::RegisterBenchmark("Print-RLCSA", BM_PrintQueryLocate, "RLCSA", &config, r, patterns, n)
-      ->DenseRange(8, 16, 2);
+  if (FLAGS_print_result) {
+    benchmark::RegisterBenchmark("Print-RLCSA", BM_PrintQueryLocate, "RLCSA", &config, r, patterns, n)
+        ->DenseRange(8, 16, 2);
+  }
 
   benchmark::Initialize(&argc, argv);
   benchmark::RunSpecifiedBenchmarks();
