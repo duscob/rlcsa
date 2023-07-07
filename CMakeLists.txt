@@ -1,15 +1,10 @@
-option(rlcsa_build_tests "Build all of rlcsa's tests." ON)
-
-option(rlcsa_build_tools "Build all of rlcsa's tools." ON)
-
-option(rlcsa_build_benchmarks "Build all of rlcsa's benchmarks." ON)
-
-
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.10)
 
 
 #Project Information
 project(rlcsa)
+
+option(RLCSA_ENABLE_BENCHMARKS "Enable benchmarks of ${PROJECT_NAME} project." ON)
 
 
 # Location of internal cmake modules
@@ -90,7 +85,7 @@ add_library(rlcsa ${SOURCE_FILES})
 target_link_libraries(rlcsa ${LIBS})
 
 
-if (rlcsa_build_benchmarks)
+if (RLCSA_ENABLE_BENCHMARKS)
     set(benchmark_LIBS rlcsa ${LIBS})
 
     find_package(benchmark 1.6)
