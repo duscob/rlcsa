@@ -19,6 +19,15 @@ include(ConfigSafeGuards)
 #Global Setup
 set(CMAKE_CXX_STANDARD 17)
 
+set(CMAKE_CXX_FLAGS_DEBUG "-O0 -ggdb -g")
+set(CMAKE_CXX_FLAGS_RELEASE "-Ofast -fstrict-aliasing -DNDEBUG -march=native")
+set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g -ggdb -Ofast -fstrict-aliasing -march=native")
+
+# Always link with libstdc++fs.a (std::filesystem) when using GCC 8.
+# Note: This command makes sure that this option comes pretty late on the cmdline.
+link_libraries("$<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_LESS:$<CXX_COMPILER_VERSION>,9.0>>:-lstdc++fs>")
+add_link_options(LINKER:--as-needed)
+
 
 # Set common include folder for module
 set(COMMON_INCLUDES
@@ -28,10 +37,7 @@ set(COMMON_INCLUDES
 
 include_directories(${COMMON_INCLUDES})
 
-set(CMAKE_CXX_FLAGS_DEBUG "-O0 -ggdb -g")
-set(CMAKE_CXX_FLAGS_RELEASE "-Ofast -fstrict-aliasing -DNDEBUG -march=native")
-set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "-g -ggdb -Ofast -fstrict-aliasing -march=native")
-
+# Build targets
 set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/rlcsa.h
         ${PROJECT_SOURCE_DIR}/rlcsa.cpp
