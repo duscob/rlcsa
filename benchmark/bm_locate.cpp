@@ -16,6 +16,10 @@
 DEFINE_string(patterns, "", "Patterns file. (MANDATORY)");
 DEFINE_string(data_dir, "./", "Data directory.");
 DEFINE_string(data_name, "data", "Data file basename.");
+
+DEFINE_int32(min_f, 8, "Minimum factor parameter f (used to compute sampling).");
+DEFINE_int32(max_f, 16, "Maximum factor parameter f (used to compute sampling).");
+
 DEFINE_bool(print_result, false, "Execute benchmark that print results per index.");
 
 const std::string KEY_RLCSA = "rlcsa";
@@ -163,10 +167,11 @@ int main(int argc, char *argv[]) {
     r = buf.size();
   }
 
-  benchmark::RegisterBenchmark("RLCSA", BM_QueryLocate, &config, r, patterns, n)->DenseRange(8, 16, 2);
+  benchmark::RegisterBenchmark("RLCSA", BM_QueryLocate, &config, r, patterns, n)
+      ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
   if (FLAGS_print_result) {
     benchmark::RegisterBenchmark("Print-RLCSA", BM_PrintQueryLocate, "RLCSA", &config, r, patterns, n)
-        ->DenseRange(8, 16, 2);
+        ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
   }
 
   benchmark::Initialize(&argc, argv);
