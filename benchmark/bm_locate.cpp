@@ -11,6 +11,7 @@
 #include <sdsl/config.hpp>
 #include <sdsl/construct.hpp>
 
+#include "bm_locate.h"
 #include "rlcsa.h"
 
 DEFINE_string(patterns, "", "Patterns file. (MANDATORY)");
@@ -20,108 +21,54 @@ DEFINE_string(data_name, "data", "Data file basename.");
 DEFINE_int32(min_f, 8, "Minimum factor parameter f (used to compute sampling).");
 DEFINE_int32(max_f, 16, "Maximum factor parameter f (used to compute sampling).");
 
+DEFINE_bool(report_stats, false, "Report statistics for benchmark (mean, median, ...).");
+DEFINE_int32(reps, 10, "Repetitions for the locate query benchmark.");
+DEFINE_double(min_time, 0, "Minimum time (seconds) for the locate query micro benchmark.");
+
 DEFINE_bool(print_result, false, "Execute benchmark that print results per index.");
 
 const std::string KEY_RLCSA = "rlcsa";
 const std::string KEY_BWT_RUN_FIRST = std::string(sdsl::conf::KEY_BWT) + "_run_first";
 
-void SetupDefaultCounters(benchmark::State &t_state) {
-  t_state.counters["Collection_Size(bytes)"] = 0;
-  t_state.counters["Size(bytes)"] = 0;
-  t_state.counters["Bits_x_Symbol"] = 0;
-  t_state.counters["Patterns"] = 0;
-  t_state.counters["Time_x_Pattern"] = 0;
-  t_state.counters["Occurrences"] = 0;
-  t_state.counters["Time_x_Occurrence"] = 0;
-}
-
-// Benchmark Warm-up
-static void BM_WarmUp(benchmark::State &_state) {
-  for (auto _ : _state) {
-    std::vector<int> empty_vector(1000000, 0);
+template<uint8_t t_width = 8>
+class Factory {
+ public:
+  explicit Factory(sdsl::cache_config t_config) : config_{std::move(t_config)} {
+    n_ = sdsl::int_vector_buffer<t_width>(sdsl::cache_file_name(sdsl::key_bwt_trait<t_width>::KEY_BWT, config_)).size();
+    r_ = sdsl::int_vector_buffer<>(sdsl::cache_file_name(KEY_BWT_RUN_FIRST, config_)).size();
   }
 
-  SetupDefaultCounters(_state);
-}
-BENCHMARK(BM_WarmUp);
+  auto sizeSequence() const { return n_; }
 
-auto BM_QueryLocate = [](benchmark::State &t_state,
-                         sdsl::cache_config *t_config,
-                         std::size_t t_r,
-                         const std::vector<std::string> &t_patterns,
-                         std::size_t t_seq_size) {
-  std::size_t factor = t_state.range(0);
-  std::size_t s = 0 < factor ? double(t_seq_size) / t_r * factor / 8.0 : 32; // Sampling size
+  struct Index {
+    std::shared_ptr<CSA::RLCSA> idx;
+    std::size_t size = 0;
+  };
 
-  CSA::RLCSA idx(sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config));
-  std::size_t n_occs = 0;
+  Index make(std::size_t t_factor) {
+    std::size_t s = 0 < t_factor ? double(n_) / r_ * t_factor / 8.0 : 32; // Sampling size
 
-  for (auto _ : t_state) {
-    n_occs = 0;
-    for (const auto &pattern : t_patterns) {
-      auto range = idx.count(pattern);
-      auto occs = idx.locate(range);
-      n_occs += CSA::length(range);
-
-      delete[] occs;
+    auto it = indexes_.find(s);
+    if (it != indexes_.end()) {
+      return it->second;
     }
+
+    Index index;
+    index.idx = std::make_shared<CSA::RLCSA>(sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, config_));
+    index.size = index.idx->reportSize();
+
+    indexes_[s] = index;
+
+    return index;
   }
 
-  SetupDefaultCounters(t_state);
-  t_state.counters["Collection_Size(bytes)"] = t_seq_size;
-  t_state.counters["Size(bytes)"] = idx.reportSize();
-  t_state.counters["Bits_x_Symbol"] = idx.reportSize() * 8.0 / t_seq_size;
-  t_state.counters["Patterns"] = t_patterns.size();
-  t_state.counters["Time_x_Pattern"] = benchmark::Counter(
-      t_patterns.size(), benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-  t_state.counters["Occurrences"] = n_occs;
-  t_state.counters["Time_x_Occurrence"] = benchmark::Counter(
-      n_occs, benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-};
+ private:
+  sdsl::cache_config config_;
 
-auto BM_PrintQueryLocate = [](benchmark::State &t_state,
-                              const std::string &t_idx_name,
-                              sdsl::cache_config *t_config,
-                              std::size_t t_r,
-                              const std::vector<std::string> &t_patterns,
-                              std::size_t t_seq_size) {
-  std::size_t factor = t_state.range(0);
-  std::size_t s = 0 < factor ? double(t_seq_size) / t_r * factor / 8.0 : 32; // Sampling size
+  std::size_t n_ = 0;
+  std::size_t r_ = 0;
 
-  std::string output_filename = "result-locate-" + t_idx_name + "_" + std::to_string(s) + ".txt";
-
-  CSA::RLCSA idx(sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config));
-  std::size_t n_occs = 0;
-
-  for (auto _ : t_state) {
-    std::ofstream out(output_filename);
-    n_occs = 0;
-    for (const auto &pattern : t_patterns) {
-      out << pattern << std::endl;
-      auto range = idx.count(pattern);
-      auto range_size = CSA::length(range);
-      auto occs = idx.locate(range);
-      n_occs += range_size;
-
-      std::sort(occs, occs + range_size);
-      for (std::size_t i = 0; i < range_size; ++i) {
-        out << "  " << occs[i] << std::endl;
-      }
-
-      delete[] occs;
-    }
-  }
-
-  SetupDefaultCounters(t_state);
-  t_state.counters["Collection_Size(bytes)"] = t_seq_size;
-  t_state.counters["Size(bytes)"] = idx.reportSize();
-  t_state.counters["Bits_x_Symbol"] = idx.reportSize() * 8.0 / t_seq_size;
-  t_state.counters["Patterns"] = t_patterns.size();
-  t_state.counters["Time_x_Pattern"] = benchmark::Counter(
-      t_patterns.size(), benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
-  t_state.counters["Occurrences"] = n_occs;
-  t_state.counters["Time_x_Occurrence"] = benchmark::Counter(
-      n_occs, benchmark::Counter::kIsIterationInvariantRate | benchmark::Counter::kInvert);
+  std::map<std::size_t, Index> indexes_;
 };
 
 int main(int argc, char *argv[]) {
@@ -134,44 +81,39 @@ int main(int argc, char *argv[]) {
   }
 
   // Query patterns
-  std::vector<std::string> patterns;
-  {
-    std::ifstream pattern_file(FLAGS_patterns.c_str(), std::ios_base::binary);
-    if (!pattern_file) {
-      std::cerr << "ERROR: Failed to open patterns file! (" << FLAGS_patterns << ")" << std::endl;
-      return 3;
-    }
-
-    std::string buf;
-    while (std::getline(pattern_file, buf)) {
-      if (buf.empty())
-        continue;
-
-      patterns.emplace_back(buf);
-    }
-    pattern_file.close();
-  }
+  auto patterns = ReadPatterns(FLAGS_patterns);
 
   // Indexes
   sdsl::cache_config config(true, FLAGS_data_dir, FLAGS_data_name);
+  auto factory = std::make_shared<Factory<>>(config);
 
-  std::size_t n = 0;
-  {
-    sdsl::int_vector_buffer<8> buf(sdsl::cache_file_name(sdsl::conf::KEY_BWT, config));
-    n = buf.size();
-  }
+  // Index builder
+  auto make_index = [factory](const auto &tt_state) {
+    auto idx = factory->make(tt_state.range(0));
 
-  std::size_t r = 0;
-  {
-    sdsl::int_vector_buffer<> buf(sdsl::cache_file_name(KEY_BWT_RUN_FIRST, config));
-    r = buf.size();
-  }
+    auto locate = [idx](const auto &ttt_pattern) {
+      auto range = idx.idx->count(ttt_pattern);
+      auto occs_raw = idx.idx->locate(range);
+      auto n_occs = CSA::length(range);
 
-  benchmark::RegisterBenchmark("RLCSA", BM_QueryLocate, &config, r, patterns, n)
-      ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
-  if (FLAGS_print_result) {
-    benchmark::RegisterBenchmark("Print-RLCSA", BM_PrintQueryLocate, "RLCSA", &config, r, patterns, n)
-        ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
+      std::vector<std::size_t> occs;
+      occs.reserve(n_occs);
+      std::copy(occs_raw, occs_raw + n_occs, std::back_inserter(occs));
+
+      delete[] occs_raw;
+      return occs;
+    };
+
+    return std::make_pair(locate, idx.size);
+  };
+
+  LocateBenchmarkConfig locate_bm_config{FLAGS_report_stats, FLAGS_reps, FLAGS_min_time, FLAGS_print_result};
+  // Benchmarks
+  const std::string name = "RLCSA";
+  auto bms = RegisterLocateBenchmarks(name, make_index, patterns, factory->sizeSequence(), locate_bm_config, true);
+  // Index with sampling
+  for (auto &bm : bms) {
+    bm.second->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
   }
 
   benchmark::Initialize(&argc, argv);
