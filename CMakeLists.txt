@@ -82,7 +82,7 @@ set(SOURCE_FILES
         ${PROJECT_SOURCE_DIR}/sasamples.cpp
         ${PROJECT_SOURCE_DIR}/suffixarray.h
         ${PROJECT_SOURCE_DIR}/suffixarray.cpp
-)
+        )
 
 find_package(OpenMP REQUIRED)
 set(LIBS ${OpenMP_CXX_LIBRARIES})
@@ -93,6 +93,8 @@ target_link_libraries(rlcsa ${LIBS})
 
 if (RLCSA_ENABLE_BENCHMARKS)
     set(benchmark_LIBS rlcsa ${LIBS})
+
+    include(ConfigSRIBenchmark)
 
     find_package(benchmark 1.6)
     if (NOT benchmark_FOUND)
