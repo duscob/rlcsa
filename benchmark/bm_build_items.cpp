@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
   std::string data_path = FLAGS_data;
   sdsl::cache_config config(false, ".", sdsl::util::basename(FLAGS_data));
 
-  benchmark::RegisterBenchmark("Build-RLCSA", BM_BuildRLCSA, &config, data_path)
+  benchmark::RegisterBenchmark("RLCSA", BM_BuildRLCSA, &config, data_path)
       ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
 
   benchmark::Initialize(&argc, argv);
