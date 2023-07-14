@@ -18,6 +18,9 @@
 DEFINE_string(data, "", "Data file. (MANDATORY)");
 DEFINE_bool(sais, true, "SE_SAIS or LIBDIVSUFSORT algorithm for Suffix Array construction.");
 
+DEFINE_int32(min_f, 8, "Minimum factor parameter f (used to compute sampling).");
+DEFINE_int32(max_f, 16, "Maximum factor parameter f (used to compute sampling).");
+
 const std::string KEY_RLCSA = "rlcsa";
 const std::string KEY_BWT_RUN_FIRST = std::string(sdsl::conf::KEY_BWT) + "_run_first";
 
@@ -82,7 +85,8 @@ int main(int argc, char **argv) {
   std::string data_path = FLAGS_data;
   sdsl::cache_config config(false, ".", sdsl::util::basename(FLAGS_data));
 
-  benchmark::RegisterBenchmark("Build-RLCSA", BM_BuildRLCSA, &config, data_path)->DenseRange(8, 16, 2);
+  benchmark::RegisterBenchmark("RLCSA", BM_BuildRLCSA, &config, data_path)
+      ->DenseRange(FLAGS_min_f, FLAGS_max_f, 2);
 
   benchmark::Initialize(&argc, argv);
   benchmark::RunSpecifiedBenchmarks();
