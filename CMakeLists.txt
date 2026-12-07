@@ -94,23 +94,22 @@ target_link_libraries(rlcsa ${LIBS})
 if (RLCSA_ENABLE_BENCHMARKS)
     set(benchmark_LIBS rlcsa ${LIBS})
 
+    include(ConfigSDSL)
+
     include(ConfigSRIBenchmark)
 
-    find_package(benchmark 1.6)
-    if (NOT benchmark_FOUND)
+    if (NOT TARGET benchmark)
         include(ConfigGBenchmark)
     endif ()
     list(APPEND benchmark_LIBS benchmark::benchmark benchmark::benchmark_main)
 
-    find_library(GFLAGS_LIB gflags REQUIRED)
-    list(APPEND benchmark_LIBS ${GFLAGS_LIB})
+    if (NOT TARGET gflags)
+        include(ConfigGFlags)
+    endif ()
+    list(APPEND benchmark_LIBS gflags::gflags)
     find_package(Threads)
     list(APPEND benchmark_LIBS ${CMAKE_THREAD_LIBS_INIT})
 
-    find_package(sdsl 3.0)
-    if (NOT sdsl_FOUND)
-        include(ConfigSDSL)
-    endif ()
 
     add_executable(bm_build_items benchmark/bm_build_items.cpp)
     target_link_libraries(bm_build_items "${benchmark_LIBS}")
