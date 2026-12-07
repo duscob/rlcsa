@@ -222,6 +222,24 @@ SASamples::reportSize() const
   return bytes;
 }
 
+usint
+SASamples::reportLocateSize() const
+{
+  usint bytes = sizeof(*this);
+  bytes += this->indexes->reportSize();
+  bytes += this->samples->reportSize();
+  return bytes;
+}
+
+usint
+SASamples::reportInverseSize() const
+{
+  usint bytes = 0;
+  if(this->weighted) { bytes += this->inverse_indexes->reportSize(); }
+  bytes += this->inverse_samples->reportSize();
+  return bytes;
+}
+
 //--------------------------------------------------------------------------
 
 pair_type

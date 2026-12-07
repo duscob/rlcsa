@@ -117,4 +117,7 @@ if (RLCSA_ENABLE_BENCHMARKS)
 
     add_executable(bm_locate benchmark/bm_locate.cpp)
     target_link_libraries(bm_locate "${benchmark_LIBS}")
+
+    add_executable(bm_space benchmark/bm_space.cpp)
+    target_link_libraries(bm_space "${benchmark_LIBS}")
 endif ()

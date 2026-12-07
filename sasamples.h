@@ -93,6 +93,10 @@ class SASamples
     inline bool supportsDisplay() const { return (this->inverse_samples != 0); }
 
     usint reportSize() const;
+    // Bytes of the structures that locating uses (sampled positions and their SA values).
+    usint reportLocateSize() const;
+    // Bytes of the inverse samples, which support display/extract but not locating.
+    usint reportInverseSize() const;
 
     // Removes structures not necessary for merging.
     void strip();

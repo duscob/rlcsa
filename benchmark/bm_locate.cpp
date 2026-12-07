@@ -2,6 +2,7 @@
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 12/7/21.
 //
 
+#include <algorithm>
 #include <iostream>
 
 #include <benchmark/benchmark.h>
@@ -46,7 +47,7 @@ class Factory {
   };
 
   Index make(std::size_t t_factor) {
-    std::size_t s = 0 < t_factor ? double(n_) / r_ * t_factor / 8.0 : 32; // Sampling size
+    std::size_t s = 0 < t_factor ? std::max<std::size_t>(1, double(n_) / r_ * t_factor / 8.0) : 32; // Sampling size
 
     auto it = indexes_.find(s);
     if (it != indexes_.end()) {

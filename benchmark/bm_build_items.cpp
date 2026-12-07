@@ -2,6 +2,7 @@
 // Created by Dustin Cobas <dustin.cobas@gmail.com> on 12/7/21.
 //
 
+#include <algorithm>
 #include <iostream>
 #include <filesystem>
 #include <memory>
@@ -40,7 +41,7 @@ auto BM_BuildRLCSA = [](benchmark::State &t_state, sdsl::cache_config *t_config,
     r = buf.good() ? buf.size() : 0;
   }
   std::size_t factor = t_state.range(0);
-  std::size_t s = 0 < factor && 0 < r ? double(n) / r * factor / 8.0 : 32; // Sampling n
+  std::size_t s = 0 < factor && 0 < r ? std::max<std::size_t>(1, double(n) / r * factor / 8.0) : 32; // Sampling n
 
   auto output_filename = sdsl::cache_file_name(std::to_string(s) + "_" + KEY_RLCSA, *t_config);
 

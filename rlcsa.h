@@ -254,6 +254,8 @@ class RLCSA
 
     // Returns the size of the data structure.
     usint reportSize(bool print = false) const;
+    // Bytes of the SA samples (0 if locate and display are not supported).
+    inline const SASamples* getSASamples() const { return this->sa_samples; }
 
     void printInfo() const;
 
