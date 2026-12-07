@@ -94,6 +94,8 @@ target_link_libraries(rlcsa ${LIBS})
 if (RLCSA_ENABLE_BENCHMARKS)
     set(benchmark_LIBS rlcsa ${LIBS})
 
+    include(ConfigSDSL)
+
     include(ConfigSRIBenchmark)
 
     find_package(benchmark 1.6)
@@ -107,10 +109,6 @@ if (RLCSA_ENABLE_BENCHMARKS)
     find_package(Threads)
     list(APPEND benchmark_LIBS ${CMAKE_THREAD_LIBS_INIT})
 
-    find_package(sdsl 3.0)
-    if (NOT sdsl_FOUND)
-        include(ConfigSDSL)
-    endif ()
 
     add_executable(bm_build_items benchmark/bm_build_items.cpp)
     target_link_libraries(bm_build_items "${benchmark_LIBS}")
